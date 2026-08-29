@@ -226,6 +226,14 @@
   function playNote(note, source = "pointer") {
     ensureAudio();
 
+    // ถ้า Sustain กำลังค้างเสียงของโน้ตเดิมอยู่ ให้หยุดเสียงเก่าก่อน
+    // ไม่เช่นนั้นการกดโน้ตเดิมซ้ำจะเขียนทับ Map และทิ้ง oscillator เก่าไว้เบื้องหลัง
+    const oldSustainedVoice = sustainedVoices.get(note);
+    if (oldSustainedVoice) {
+      releaseVoice(oldSustainedVoice, true);
+      sustainedVoices.delete(note);
+    }
+
     if (!activeVoices.has(note)) {
       const voice = makeVoice(note);
       if (voice) activeVoices.set(note, voice);
@@ -272,12 +280,32 @@
     }
   }
 
-  function releaseSustained() {
+  function releaseSustained(quick = false) {
     sustainedVoices.forEach((voice, note) => {
-      releaseVoice(voice);
+      releaseVoice(voice, quick);
       setKeyActive(note, false);
     });
     sustainedVoices.clear();
+  }
+
+  function stopAllNotes({ quick = true, resetSustain = true } = {}) {
+    // ใช้เป็น panic/cleanup เมื่อ browser เสีย focus, เปลี่ยน tab, จอดับ ฯลฯ
+    activeVoices.forEach((voice, note) => {
+      releaseVoice(voice, quick);
+      setKeyActive(note, false);
+    });
+    activeVoices.clear();
+
+    releaseSustained(quick);
+    physicalPointers.clear();
+    pressedCodes.clear();
+
+    if (resetSustain) {
+      sustain = false;
+      el.sustainBtn.classList.remove("active");
+      el.sustainBtn.setAttribute("aria-pressed", "false");
+      el.sustainBtn.textContent = "ปิด";
+    }
   }
 
   function setSustain(next) {
@@ -746,10 +774,34 @@
     if (note) stopNote(note, "keyboard");
   });
 
+  // กัน Sustain/โน้ตค้างเมื่อ keyup หรือ pointerup หายไประหว่างสลับแอป/ล็อกจอ
   window.addEventListener("blur", () => {
-    pressedCodes.clear();
-    [...activeVoices.keys()].forEach(note => stopNote(note, "system"));
-    if (!sustain) releaseSustained();
+    stopAllNotes({ quick: true, resetSustain: true });
+  });
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      stopAllNotes({ quick: true, resetSustain: true });
+    }
+  });
+
+  window.addEventListener("pagehide", () => {
+    stopAllNotes({ quick: true, resetSustain: true });
+  });
+
+  // กัน double-tap zoom ขณะกดคีย์รัว ๆ บนมือถือ โดยยังคงลาก piano แนวนอนได้
+  let lastPianoTouchEnd = 0;
+  el.piano.addEventListener("touchend", (e) => {
+    const now = Date.now();
+    if (now - lastPianoTouchEnd <= 320) {
+      e.preventDefault();
+    }
+    lastPianoTouchEnd = now;
+  }, { passive: false });
+
+  // Safari/iOS บางเวอร์ชันยังยิง gesture event สำหรับ pinch zoom
+  ["gesturestart", "gesturechange", "gestureend"].forEach((eventName) => {
+    el.piano.addEventListener(eventName, (e) => e.preventDefault(), { passive: false });
   });
 
   window.addEventListener("resize", () => {

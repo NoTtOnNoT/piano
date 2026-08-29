@@ -31,7 +31,11 @@ body.dark {
 
 * { box-sizing: border-box; }
 
-html { scroll-behavior: smooth; }
+html {
+  scroll-behavior: smooth;
+  /* ลดปัญหา double-tap zoom บนอุปกรณ์สัมผัส */
+  touch-action: manipulation;
+}
 
 body {
   margin: 0;
@@ -55,6 +59,8 @@ button {
   color: var(--text);
   padding: 10px 14px;
   cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
   transition: transform .12s ease, background .15s ease, border-color .15s ease, opacity .15s ease;
 }
 
@@ -206,6 +212,8 @@ input[type="range"] {
   padding: 0 18px 16px;
   overscroll-behavior-x: contain;
   scrollbar-width: thin;
+  touch-action: pan-x;
+  -webkit-overflow-scrolling: touch;
 }
 
 .piano {
@@ -215,6 +223,7 @@ input[type="range"] {
   min-width: 100%;
   height: var(--white-key-height);
   user-select: none;
+  -webkit-user-select: none;
   touch-action: pan-x;
 }
 
@@ -227,6 +236,8 @@ input[type="range"] {
   justify-content: center;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
+  /* เล่นเร็ว ๆ ได้โดยไม่เกิด selection/callout */
+  -webkit-touch-callout: none;
 }
 
 .white-key {
