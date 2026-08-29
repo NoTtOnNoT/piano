@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+  <meta name="theme-color" content="#111827" />
+  <title>Thai Piano</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">WEB PIANO</p>
+        <h1>Thai Piano</h1>
+        <p class="subtitle">เปียโนออนไลน์ที่แสดงชื่อโน้ตภาษาไทย</p>
+      </div>
+
+      <div class="top-actions">
+        <button id="audioBtn" class="primary-btn" type="button">เปิดเสียง</button>
+        <button id="themeBtn" class="icon-btn" type="button" aria-label="เปลี่ยนธีม">◐</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="panel controls-panel">
+        <div class="control-grid">
+          <label class="control-item">
+            <span>รูปแบบชื่อโน้ต</span>
+            <select id="labelMode">
+              <option value="both">ไทย + อังกฤษ</option>
+              <option value="thai">ภาษาไทย</option>
+              <option value="english">English</option>
+            </select>
+          </label>
+
+          <label class="control-item">
+            <span>เสียง</span>
+            <select id="waveform">
+              <option value="piano">Piano-like</option>
+              <option value="sine">Soft</option>
+              <option value="triangle">Warm</option>
+              <option value="square">8-bit</option>
+            </select>
+          </label>
+
+          <label class="control-item">
+            <span>ระดับเสียง <b id="volumeValue">65%</b></span>
+            <input id="volume" type="range" min="0" max="100" value="65" />
+          </label>
+
+          <div class="control-item">
+            <span>คีย์บอร์ดเริ่มที่ <b id="keyboardOctaveText">C4</b></span>
+            <div class="inline-buttons">
+              <button id="octaveDown" type="button">− Octave</button>
+              <button id="octaveUp" type="button">+ Octave</button>
+            </div>
+          </div>
+
+          <div class="control-item">
+            <span>Sustain</span>
+            <button id="sustainBtn" class="toggle-btn" type="button" aria-pressed="false">ปิด</button>
+          </div>
+
+          <div class="control-item">
+            <span>โน้ตล่าสุด</span>
+            <div id="lastNote" class="last-note">—</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel piano-panel">
+        <div class="section-head">
+          <div>
+            <h2>เปียโน</h2>
+            <p>แตะคีย์ หรือใช้คีย์บอร์ดคอมพิวเตอร์</p>
+          </div>
+          <div class="legend">
+            <span><i class="legend-white"></i>คีย์ขาว</span>
+            <span><i class="legend-black"></i>คีย์ดำ</span>
+          </div>
+        </div>
+
+        <div id="pianoScroller" class="piano-scroller">
+          <div id="piano" class="piano" aria-label="แป้นเปียโน"></div>
+        </div>
+
+        <div class="keyboard-help">
+          <strong>คีย์ลัด:</strong>
+          <span>A W S E D F T G Y H U J K</span>
+          <span>Space = Sustain</span>
+        </div>
+      </section>
+
+      <section class="features-grid">
+        <section class="panel trainer-panel">
+          <div class="section-head">
+            <div>
+              <h2>โหมดฝึกเพลง</h2>
+              <p>ใส่โน้ตไทยหรืออังกฤษ แล้วเล่นตามทีละตัว</p>
+            </div>
+          </div>
+
+          <textarea id="trainerInput" rows="4" placeholder="ตัวอย่าง: โด4 โด4 ซอล4 ซอล4 ลา4 ลา4 ซอล4&#10;หรือ: C4 C4 G4 G4 A4 A4 G4"></textarea>
+
+          <div class="inline-buttons trainer-actions">
+            <button id="loadTrainer" class="primary-btn" type="button">เริ่มฝึก</button>
+            <button id="resetTrainer" type="button">รีเซ็ต</button>
+          </div>
+
+          <div id="trainerStatus" class="trainer-status">ยังไม่ได้โหลดเพลง</div>
+          <div id="trainerSequence" class="trainer-sequence" aria-live="polite"></div>
+        </section>
+
+        <section class="panel metronome-panel">
+          <div class="section-head">
+            <div>
+              <h2>Metronome</h2>
+              <p>ช่วยจับจังหวะขณะฝึก</p>
+            </div>
+          </div>
+
+          <div class="bpm-box">
+            <button id="bpmMinus" type="button">−</button>
+            <div>
+              <strong id="bpmValue">100</strong>
+              <span>BPM</span>
+            </div>
+            <button id="bpmPlus" type="button">+</button>
+          </div>
+
+          <input id="bpmRange" type="range" min="40" max="240" value="100" />
+          <button id="metronomeBtn" class="primary-btn full" type="button">เริ่ม Metronome</button>
+          <div id="beatDots" class="beat-dots" aria-label="จังหวะ">
+            <i></i><i></i><i></i><i></i>
+          </div>
+        </section>
+
+        <section class="panel recorder-panel">
+          <div class="section-head">
+            <div>
+              <h2>บันทึกการเล่น</h2>
+              <p>บันทึกลำดับโน้ตที่คุณกด แล้วเล่นย้อนกลับ</p>
+            </div>
+          </div>
+
+          <div class="inline-buttons">
+            <button id="recordBtn" class="record-btn" type="button">● เริ่มบันทึก</button>
+            <button id="playRecordBtn" type="button" disabled>▶ เล่น</button>
+            <button id="clearRecordBtn" type="button" disabled>ล้าง</button>
+          </div>
+
+          <div id="recordInfo" class="record-info">ยังไม่มีการบันทึก</div>
+          <div id="recordedNotes" class="recorded-notes"></div>
+        </section>
+      </section>
+
+      <section class="panel info-panel">
+        <h2>รูปแบบโน้ตที่รองรับ</h2>
+        <div class="note-reference">
+          <div><b>โด</b><span>C</span></div>
+          <div><b>เร</b><span>D</span></div>
+          <div><b>มี</b><span>E</span></div>
+          <div><b>ฟา</b><span>F</span></div>
+          <div><b>ซอล</b><span>G</span></div>
+          <div><b>ลา</b><span>A</span></div>
+          <div><b>ที</b><span>B</span></div>
+        </div>
+        <p class="small-note">รองรับ # เช่น โด#4, ฟา#5 หรือ C#4, F#5</p>
+      </section>
+    </main>
+
+    <footer>
+      <span>Thai Piano • ทำงานบน Web Audio API</span>
+      <span>ไม่ต้องใช้ฐานข้อมูล</span>
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
