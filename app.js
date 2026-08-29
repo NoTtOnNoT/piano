@@ -41,6 +41,12 @@
   let sustain = false;
   let keyboardOctave = 4;
 
+  // ทำให้การแตะสั้น ๆ มีหางเสียงแบบเปียโนจริงมากขึ้น
+  // MIN_TAP_RING = เวลาขั้นต่ำก่อนเริ่มปล่อยเสียง
+  // NORMAL_RELEASE = ระยะเวลาที่เสียงค่อย ๆ เบาลง
+  const MIN_TAP_RING = 0.48;
+  const NORMAL_RELEASE = 0.68;
+
   const activeVoices = new Map();
   const sustainedVoices = new Map();
   const physicalPointers = new Map();
@@ -199,7 +205,7 @@
       voiceGain.gain.exponentialRampToValueAtTime(0.42, now + 0.6);
     }
 
-    return { note, voiceGain, oscillators, released: false };
+    return { note, voiceGain, oscillators, released: false, startedAt: now };
   }
 
   function releaseVoice(voice, quick = false) {
@@ -207,12 +213,29 @@
     voice.released = true;
 
     const now = audioCtx.currentTime;
-    const release = quick ? 0.09 : 0.45;
 
-    voice.voiceGain.gain.cancelScheduledValues(now);
-    voice.voiceGain.gain.setTargetAtTime(0.0001, now, release / 4);
+    // quick ใช้เฉพาะตอน cleanup/panic เพื่อหยุดเสียงทันทีและกันเสียงค้าง
+    if (quick) {
+      const release = 0.09;
+      voice.voiceGain.gain.cancelScheduledValues(now);
+      voice.voiceGain.gain.setTargetAtTime(0.0001, now, release / 4);
 
-    const stopAt = now + release + 0.12;
+      const stopAt = now + release + 0.12;
+      voice.oscillators.forEach(({ osc }) => {
+        try { osc.stop(stopAt); } catch (_) {}
+      });
+      return;
+    }
+
+    // ถ้าแตะแล้วปล่อยเร็ว จะยังปล่อยให้เสียงดังต่อจนถึง MIN_TAP_RING
+    // ถ้ากดค้างเกินเวลานี้ จะเริ่ม release ทันทีเมื่อปล่อยปุ่ม
+    const earliestReleaseAt = (voice.startedAt || now) + MIN_TAP_RING;
+    const releaseAt = Math.max(now, earliestReleaseAt);
+
+    voice.voiceGain.gain.cancelScheduledValues(releaseAt);
+    voice.voiceGain.gain.setTargetAtTime(0.0001, releaseAt, NORMAL_RELEASE / 4);
+
+    const stopAt = releaseAt + NORMAL_RELEASE + 0.16;
     voice.oscillators.forEach(({ osc }) => {
       try { osc.stop(stopAt); } catch (_) {}
     });
